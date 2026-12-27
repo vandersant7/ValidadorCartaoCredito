@@ -1,5 +1,4 @@
 using Microsoft.OpenApi.Models;
-using ValidarCartaoCredito.Core.Services;
 using ValidadorCartaoCredito.Core.Models;
 using ValidadorCartaoCredito.Core.Services;
 
@@ -22,7 +21,7 @@ if (app.Environment.IsDevelopment())
     app.UseSwagger();
     app.UseSwaggerUI(options =>
     {
-        options.DocumentTitle = "Documentação da API";
+        options.DocumentTitle = "DocumentaÃ§Ã£o da API";
         options.SwaggerEndpoint("/swagger/v1/swagger.json", "v1");
     });
 }
@@ -34,16 +33,16 @@ app.MapGet("/", () => "API rodando com Swagger!");
 app.MapPost("/api/validar-cartao",
     (CartaoRequest request, IValidarCartaoService service) =>
     {
-        var resultado = service.Validar(request.NumeroCartao);
+        var resultado = service.Validar(request?.NumeroCartao);
         return Results.Ok(resultado);
     })
     .WithName("ValidarCartao").WithOpenApi(operation => 
     {
-        operation.Summary = "Valida um número de cartão de crédito.";
-        operation.Description = "Recebe um número de cartão de crédito e retorna informações sobre sua validade e tipo.";
+        operation.Summary = "Valida um nÃºmero de cartÃ£o de crÃ©dito.";
+        operation.Description = "Recebe um nÃºmero de cartÃ£o de crÃ©dito e retorna informaÃ§Ãµes sobre sua validade e tipo.";
         operation.Tags = new List<OpenApiTag>
         {
-            new OpenApiTag { Name = "Validação de Cartão" }
+            new OpenApiTag { Name = "ValidaÃ§Ã£o de CartÃ£o" }
         };
         return operation;
     });

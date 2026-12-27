@@ -28,12 +28,12 @@ public class IndexModel : PageModel
     public async Task OnPostAsync()
     {
         IsProcessing = true;
-        StatusMessage = "Validando cart„o, aguarde...";
+        StatusMessage = "Validando cart√£o, aguarde...";
 
         if (string.IsNullOrWhiteSpace(NumeroCartao))
         {
-            Resultado = new CartaoResponse { Valido = false, Mensagem = "Digite o n˙mero do cart„o." };
-            MontarAlerta(Resultado, defaultMessage: "Digite o n˙mero do cart„o.");
+            Resultado = new CartaoResponse { Valido = false, Motivo = MotivosValidacao.FormatoInvalido, Mensagem = "Digite o n√∫mero do cart√£o." };
+            MontarAlerta(Resultado, defaultMessage: "Digite o n√∫mero do cart√£o.");
             IsProcessing = false;
             return;
         }
@@ -47,11 +47,12 @@ public class IndexModel : PageModel
 
             if (response.IsSuccessStatusCode)
             {
-                Resultado = await response.Content.ReadFromJsonAsync<CartaoResponse>();
+                Resultado = await response.Content.ReadFromJsonAsync<CartaoResponse>()
+                    ?? new CartaoResponse { Valido = false, Mensagem = "N√£o foi poss√≠vel validar o cart√£o. Tente novamente mais tarde." };
             }
             else
             {
-                Resultado = new CartaoResponse { Valido = false, Mensagem = "N„o foi possÌvel validar o cart„o. Tente novamente mais tarde." };
+                Resultado = new CartaoResponse { Valido = false, Mensagem = "N√£o foi poss√≠vel validar o cart√£o. Tente novamente mais tarde." };
             }
 
         }
@@ -60,7 +61,7 @@ public class IndexModel : PageModel
             Resultado = new CartaoResponse 
             { 
                 Valido = false, 
-                Mensagem = "Erro de comunicaÁ„o com o servidor. Verifique sua conex„o." 
+                Mensagem = "Erro de comunica√ß√£o com o servidor. Verifique sua conex√£o." 
             };
         }
        
@@ -75,11 +76,11 @@ public class IndexModel : PageModel
         var errorTimeout = _configuration.GetValue<int>("AlertSettings:ErrorTimeout", 4000);
 
         var valido = resultado.Valido;
-        var titulo = valido ? "Cart„o V¡LIDO" : "Cart„o INV¡LIDO";
+        var titulo = valido ? "Cart√£o V√ÅLIDO" : "Cart√£o INV√ÅLIDO";
         var css = valido ? "alert-success" : "alert-danger";
         var msg = !string.IsNullOrWhiteSpace(resultado.Mensagem)
                      ? resultado.Mensagem
-                     : (defaultMessage ?? (valido ? "Cart„o validado com sucesso!" : "Erro ao validar cart„o"));
+                     : (defaultMessage ?? (valido ? "Cart√£o validado com sucesso!" : "Erro ao validar cart√£o"));
 
         AlertModel = new AlertViewModel
         {
