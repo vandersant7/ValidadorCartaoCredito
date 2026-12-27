@@ -1,0 +1,10 @@
+.git
+.github
+**/bin
+**/obj
+**/TestResults
+docs
+tests
+*.md
+LICENSE
+docker-compose.yml

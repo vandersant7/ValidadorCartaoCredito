@@ -20,7 +20,7 @@ builder.Services.AddOpenApi(options =>
 {
     options.AddDocumentTransformer((document, _, _) =>
     {
-        document.Info.Title = "Validador de Cartão de Crédito";
+        document.Info.Title = "ValidaCartão — API de validação de formato";
         document.Info.Version = "v1";
         document.Info.Description =
             "Validação de formato de número de cartão: bandeira identificada pelo BIN " +
@@ -80,7 +80,7 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
     app.MapScalarApiReference(options =>
     {
-        options.Title = "Validador de Cartão de Crédito";
+        options.Title = "ValidaCartão — API";
     });
 }
 else if (!app.Environment.IsEnvironment("Testing"))
@@ -92,7 +92,7 @@ app.UseRateLimiter();
 
 app.MapGet("/", () => Results.Ok(new
 {
-    servico = "Validador de Cartão de Crédito",
+    servico = "ValidaCartão",
     documentacao = app.Environment.IsDevelopment() ? "/scalar" : null,
     saude = "/health"
 }))

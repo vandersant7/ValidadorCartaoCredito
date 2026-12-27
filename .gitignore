@@ -1,8 +1,4 @@
-## ========================
-## .NET 8 + Visual Studio + VS Code + Rider
-## ========================
-
-# Build results
+# .NET — resultados de build
 [Dd]ebug/
 [Dd]ebugPublic/
 [Rr]elease/
@@ -18,68 +14,26 @@ bld/
 [Ll]og/
 [Ll]ogs/
 
-# .NET Core
+# Arquivos de usuário e caches de IDE
 *.user
 *.userosscache
 *.suo
 *.userprefs
-*.usertasks
-*.vspscc
-*.vssscc
+.vs/
+.vscode/
+.idea/
+*.sln.docstates
 *.cache
 *.tmp
 *.temp
-
-# Visual Studio
-.vscode/
-.vs/
-*.sln.docstates
-*.suo
-*.cachefile
-*.vspscc
-*.vssscc
-*_i.c
-*_p.c
-*.ncb
-*.ilk/
-*.meta
-*.obj/
-*.pch
-*.pdb
-*.pgc
-*.pgd
-*.rsp
-*.sbr
-*.tlb
-*.tli
-*.tlh
-*.tmp_proj
 *.log
+*.tlog
 *.vspscc
 *.vssscc
 .builds
-*.pidb/
+*.pidb
 *.svclog
 *.scc
-*.dbmdl
-
-# Rider
-.idea/
-*.iml
-*.iws
-
-# VS Code
-.vscode/
-!.vscode/settings.json
-!.vscode/tasks.json
-!.vscode/launch.json
-!.vscode/extensions.json
-
-# Docker
-Dockerfile*
-docker-compose*.yml
-docker-compose*.yml
-*.dockerignore
 
 # NuGet
 packages/
@@ -90,60 +44,31 @@ project.lock.json
 project.fragment.lock.json
 artifacts/
 
-# Test results
+# Testes
 [Tt]est[Rr]esult*/
 *.trx
-*.xml
 *.coverage
 *.coveragexml
 
-# ASP.NET Scaffolding
-ScaffoldingReadMe.txt
-
-# StyleCop
-StyleCopReport.xml
-
-# Secrets / Config
+# Segredos e configuração local
 appsettings.*.json
+!appsettings.json
 secrets.json
 *.pfx
 *.p12
 *.key
 
-# macOS
-.DS_Store
-
-# Windows
-Thumbs.db
-Desktop.ini
-$RECYCLE.BIN/
-
-# Outros
-*.bak
-*.tmp
-*.temp
-*.cache
-*.log
-*.logs
-*.sqlite
-*.db
-
-# Rider specific
-.idea/
-
-# VS Code specific
-.history/
-
-# Ignorar tudo dentro de wwwroot que n�o seja essencial (opcional)
-wwwroot/lib/
-/wwwroot/css/site.css
-!wwwroot/css/site.css  # se voc� modificou, descomente
-
-# Ignorar pastas de publish
+# Publish
 [Pp]ublish/
 publish/
 
-# Ignorar tudo que for gerado pelo dotnet
-**/[Bb]in/
-**/[Oo]bj/
-**/Properties/PublishProfiles/
+# Sistema operacional
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Outros
+*.bak
+*.sqlite
+*.db
+.history/
