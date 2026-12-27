@@ -1,23 +1,34 @@
-﻿@model ValidadorCartaoCredito.Frontend.Models.AlertViewModel
+@model ValidadorCartaoCredito.Frontend.Models.AlertViewModel
 
-@if (!string.IsNullOrWhiteSpace(Model?.Message))
-{
-	var alertId = "alertBox_" + Guid.NewGuid().ToString("N");
+<div id="resultado" class="resultado resultado-@Model.Estado" tabindex="-1"
+     role="status" aria-live="polite">
+    <p class="resultado-titulo">
+        <span class="resultado-icone" aria-hidden="true">@(Model.Estado == "valido" ? "✓" : Model.Estado == "invalido" ? "✕" : "!")</span>
+        @Model.Titulo
+    </p>
+    <p class="resultado-mensagem">@Model.Mensagem</p>
 
-    <div id="@alertId"
-         class="alert mt-4 @Model.CssClass alert-dismissible fade show"
-         role="alert"
-         data-auto-dismiss="@Model.Timeout">
-        @if (Model.Dismissible)
-        {
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fechar"></button>
-        }
-
-        @if (!string.IsNullOrWhiteSpace(Model.Title))
-        {
-            <h4 class="alert-heading">@Model.Title</h4>
-        }
-
-        <p>@Model.Message</p>
-    </div>
-}
+    @if (Model.Bandeira is not null || Model.Luhn is not null || Model.Mascarado is not null)
+    {
+        <dl class="resultado-detalhes">
+            @if (Model.Mascarado is not null)
+            {
+                <div>
+                    <dt>Número</dt>
+                    <dd class="mascarado">@Model.Mascarado</dd>
+                </div>
+            }
+            <div>
+                <dt>Bandeira</dt>
+                <dd>@(Model.Bandeira ?? "Não identificada")</dd>
+            </div>
+            @if (Model.Luhn is not null)
+            {
+                <div>
+                    <dt>Dígito verificador (Luhn)</dt>
+                    <dd>@Model.Luhn</dd>
+                </div>
+            }
+        </dl>
+    }
+</div>

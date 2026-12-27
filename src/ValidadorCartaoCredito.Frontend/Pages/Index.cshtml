@@ -1,77 +1,50 @@
-﻿@page
+@page
 @model ValidadorCartaoCredito.Frontend.Pages.IndexModel
 @{
-    Layout = "_Layout";
-    ViewData["Title"] = "Validador de Cartão de Crédito";
+    ViewData["Title"] = "Validador de Cartão";
 }
 
-<div class="container mt-5">
-    <div class="row justify-content-center">
-        <div class="col-md-8 col-lg-6">
-            <div class="card shadow">
-                <div class="card-header bg-primary text-white text-center">
-                    <h2 class="mb-0">Validador de Cartão</h2>
-                </div>
+<section class="cartao" aria-labelledby="titulo-pagina">
+    <h1 id="titulo-pagina">Validador de Cartão</h1>
+    <p class="subtitulo">
+        Identifica a bandeira pelo início do número e confere o dígito
+        verificador pelo algoritmo de Luhn.
+    </p>
 
-                <div class="card-body">
-                    <form method="post">
-                        <div class="mb-4">
-                            <label class="form-label fw-bold">Número do Cartão</label>
-                            <input type="text"
-                                   asp-for="NumeroCartao"
-                                   class="form-control form-control-lg text-center"
-                                   placeholder="4111 1111 1111 1111"
-                                   maxlength="19" />
-                            <small class="text-muted">Use números gerados no 4devs</small>
-                        </div>
+    <p class="aviso" role="note">
+        <strong>Projeto de estudo.</strong> Validação de formato apenas: não
+        processa pagamentos, não confirma que o cartão existe e nada é
+        gravado. <strong>Não digite um cartão real</strong> — use os números
+        de teste abaixo.
+    </p>
 
-                        <div class="d-grid">
-                            <button type="submit" class="btn btn-primary btn-lg" disabled="@Model.IsProcessing">
-                                @(Model.IsProcessing ? "Validando cartão..." : "Validar cartão")
-                            </button>
+    <form method="post" id="form-validacao">
+        <label for="numero-cartao">Número do cartão</label>
+        <input id="numero-cartao"
+               name="NumeroCartao"
+               type="text"
+               inputmode="numeric"
+               autocomplete="off"
+               autocapitalize="off"
+               spellcheck="false"
+               maxlength="23"
+               placeholder="0000 0000 0000 0000"
+               aria-describedby="ajuda-numero" />
+        <p id="ajuda-numero" class="ajuda">13 a 19 dígitos; espaços e hífens são aceitos.</p>
 
-                            @if (Model.IsProcessing)
-                            {
-                                <div class="text-center mt-3 fade show">
-                                    <div class="spinner-border text-primary" role="status">
-                                        <span class="visually-hidden">Validando...</span>
-                                    </div>
-                                    <p class="mt-2 text-info">Validando cartão, aguarde...</p>
-                                </div>
-                            }
-                            else if (!string.IsNullOrEmpty(Model.StatusMessage))
-                            {
-                                <partial name="_Alert" model="Model.AlertModel" />
-                            }
-                        </div>
-                    </form>
-                </div>
-
-                <div class="card-footer text-center text-muted small">
-                    Projeto didático • .NET 9 • Clean Architecture • Docker Ready
-                </div>
-            </div>
+        <div class="exemplos" aria-label="Números públicos de teste">
+            <span>Testar com:</span>
+            <button type="button" class="chip" data-numero="4111111111111111">Visa</button>
+            <button type="button" class="chip" data-numero="5555555555554444">Mastercard</button>
+            <button type="button" class="chip" data-numero="378282246310005">American Express</button>
+            <button type="button" class="chip" data-numero="4011780000000006">Elo</button>
         </div>
-    </div>
-</div>
 
-@section Scripts {
-    <script>
-        // Se necessário re-inicializar após postbacks dinâmicos:
-        if (window.initAutoDismissAlerts) {
-            window.initAutoDismissAlerts();
-        }
+        <button type="submit" class="botao" id="botao-validar">Validar formato</button>
+    </form>
 
-        document.addEventListener('DOMContentLoaded', function () {
-          var form = document.querySelector('form[method="post"]');
-          if (!form) return;
-          form.addEventListener('submit', function () {
-            var btn = form.querySelector('button[type="submit"]');
-            if (btn) {
-              btn.disabled = true;
-              btn.textContent = 'Validando cartão...';
-            }
-          });
-        });
-    </script>
-}
+    @if (Model.Resultado is not null)
+    {
+        <partial name="_Alert" model="Model.Resultado" />
+    }
+</section>

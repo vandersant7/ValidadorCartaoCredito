@@ -1,3 +1,4 @@
+using System.Net;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using ValidadorCartaoCredito.Core.Models;
@@ -8,108 +9,130 @@ namespace ValidadorCartaoCredito.Frontend.Pages;
 public class IndexModel : PageModel
 {
     private readonly IHttpClientFactory _httpClientFactory;
-    private readonly IConfiguration _configuration;
+    private readonly ILogger<IndexModel> _logger;
 
-    public IndexModel(IHttpClientFactory httpClientFactory, IConfiguration configuration)
+    public IndexModel(IHttpClientFactory httpClientFactory, ILogger<IndexModel> logger)
     {
         _httpClientFactory = httpClientFactory;
-        _configuration = configuration;
+        _logger = logger;
     }
 
-    [BindProperty(SupportsGet = true)]
+    // Só POST: o número nunca trafega em query string (sem SupportsGet) e
+    // é apagado antes de renderizar, para não voltar inteiro na página.
+    [BindProperty]
     public string NumeroCartao { get; set; } = string.Empty;
 
-    public CartaoResponse? Resultado { get; set; }
-    public bool IsProcessing { get; set; } = false;
-    public string? StatusMessage { get; set; }
-
-    public AlertViewModel? AlertModel { get; set; }
+    public AlertViewModel? Resultado { get; set; }
 
     public async Task OnPostAsync()
     {
-        IsProcessing = true;
-        StatusMessage = "Validando cartão, aguarde...";
+        var numero = NumeroCartao?.Trim() ?? string.Empty;
+        NumeroCartao = string.Empty;
 
-        if (string.IsNullOrWhiteSpace(NumeroCartao))
+        if (string.IsNullOrWhiteSpace(numero))
         {
-            Resultado = new CartaoResponse { Valido = false, Motivo = MotivosValidacao.FormatoInvalido, Mensagem = "Digite o número do cartão." };
-            MontarAlerta(Resultado, defaultMessage: "Digite o número do cartão.");
-            IsProcessing = false;
+            Resultado = new AlertViewModel
+            {
+                Estado = "formato",
+                Titulo = "Digite o número do cartão",
+                Mensagem = "Informe um número com 13 a 19 dígitos para validar o formato."
+            };
             return;
         }
 
         try
         {
             var client = _httpClientFactory.CreateClient("ApiClient");
-            var request = new CartaoRequest { NumeroCartao = NumeroCartao.Trim() };
+            var response = await client.PostAsJsonAsync(
+                "/api/validar-cartao", new CartaoRequest { NumeroCartao = numero });
 
-            var response = await client.PostAsJsonAsync("/api/validar-cartao", request);
-
-            if (response.IsSuccessStatusCode)
+            Resultado = response.StatusCode switch
             {
-                Resultado = await response.Content.ReadFromJsonAsync<CartaoResponse>()
-                    ?? new CartaoResponse { Valido = false, Mensagem = "Não foi possível validar o cartão. Tente novamente mais tarde." };
-            }
-            else if (response.StatusCode == System.Net.HttpStatusCode.BadRequest)
-            {
-                // 400 da API: formato inválido. Mensagem própria, sem
-                // exibir o número digitado de volta.
-                Resultado = new CartaoResponse
+                HttpStatusCode.OK => MontarResultado(
+                    await response.Content.ReadFromJsonAsync<CartaoResponse>()),
+                HttpStatusCode.BadRequest => new AlertViewModel
                 {
-                    Valido = false,
-                    Motivo = MotivosValidacao.FormatoInvalido,
-                    Mensagem = "Formato de cartão inválido. Confira o número digitado."
-                };
-            }
-            else if ((int)response.StatusCode == 429)
-            {
-                Resultado = new CartaoResponse
+                    Estado = "formato",
+                    Titulo = "Formato inválido",
+                    Mensagem = "Confira o número digitado: são aceitos apenas dígitos, " +
+                               "espaços e hífens, de 13 a 19 dígitos."
+                },
+                HttpStatusCode.TooManyRequests => new AlertViewModel
                 {
-                    Valido = false,
-                    Mensagem = "Muitas tentativas em pouco tempo. Aguarde um minuto e tente novamente."
-                };
-            }
-            else
-            {
-                Resultado = new CartaoResponse { Valido = false, Mensagem = "Não foi possível validar o cartão. Tente novamente mais tarde." };
-            }
-
-        }
-        catch (Exception)
-        {
-            Resultado = new CartaoResponse 
-            { 
-                Valido = false, 
-                Mensagem = "Erro de comunicação com o servidor. Verifique sua conexão." 
+                    Estado = "limite",
+                    Titulo = "Muitas tentativas",
+                    Mensagem = "O limite de validações por minuto foi atingido. " +
+                               "Aguarde um pouco e tente novamente."
+                },
+                _ => ErroComunicacao()
             };
         }
-       
-
-        MontarAlerta(Resultado);
-        IsProcessing = false;
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            // Log sem o número digitado, sempre.
+            _logger.LogWarning("Falha de comunicação com a API de validação ({Tipo}).",
+                ex.GetType().Name);
+            Resultado = ErroComunicacao();
+        }
     }
 
-    private void MontarAlerta(CartaoResponse resultado, string? defaultMessage = null)
+    private static AlertViewModel ErroComunicacao() => new()
     {
-        var successTimeout = _configuration.GetValue<int>("AlertSettings:SuccessTimeout", 4000);
-        var errorTimeout = _configuration.GetValue<int>("AlertSettings:ErrorTimeout", 4000);
+        Estado = "comunicacao",
+        Titulo = "Serviço indisponível",
+        Mensagem = "Não foi possível falar com a API de validação agora. " +
+                   "Confira se ela está no ar e tente novamente."
+    };
 
-        var valido = resultado.Valido;
-        var titulo = valido ? "Cartão VÁLIDO" : "Cartão INVÁLIDO";
-        var css = valido ? "alert-success" : "alert-danger";
-        var msg = !string.IsNullOrWhiteSpace(resultado.Mensagem)
-                     ? resultado.Mensagem
-                     : (defaultMessage ?? (valido ? "Cartão validado com sucesso!" : "Erro ao validar cartão"));
+    private static AlertViewModel MontarResultado(CartaoResponse? resposta)
+    {
+        if (resposta is null)
+            return ErroComunicacao();
 
-        AlertModel = new AlertViewModel
+        var mascarado = string.IsNullOrEmpty(resposta.UltimosDigitos)
+            ? null
+            : $"•••• •••• •••• {resposta.UltimosDigitos}";
+        var luhn = resposta.ValidoLuhn ? "Aprovado" : "Reprovado";
+
+        return resposta.Motivo switch
         {
-            Title = titulo,
-            Message = msg,
-            CssClass = css,
-            Timeout = valido ? successTimeout : errorTimeout,
-            Dismissible = true
+            MotivosValidacao.Valido => new AlertViewModel
+            {
+                Estado = "valido",
+                Titulo = "Formato válido",
+                Mensagem = "Bandeira identificada e dígito verificador (Luhn) aprovado. " +
+                           "Isso valida o formato do número, não a existência do cartão.",
+                Bandeira = resposta.Bandeira,
+                Luhn = luhn,
+                Mascarado = mascarado
+            },
+            MotivosValidacao.LuhnInvalido => new AlertViewModel
+            {
+                Estado = "invalido",
+                Titulo = "Dígito verificador inválido",
+                Mensagem = "A bandeira foi identificada, mas o número reprova no " +
+                           "algoritmo de Luhn. Confira se algum dígito foi trocado.",
+                Bandeira = resposta.Bandeira,
+                Luhn = luhn,
+                Mascarado = mascarado
+            },
+            MotivosValidacao.BandeiraDesconhecida => new AlertViewModel
+            {
+                Estado = "invalido",
+                Titulo = "Bandeira não identificada",
+                Mensagem = "O dígito verificador foi aprovado, mas o início do número " +
+                           "não corresponde a nenhuma bandeira conhecida.",
+                Bandeira = null,
+                Luhn = luhn,
+                Mascarado = mascarado
+            },
+            _ => new AlertViewModel
+            {
+                Estado = "formato",
+                Titulo = "Formato inválido",
+                Mensagem = "Confira o número digitado: são aceitos apenas dígitos, " +
+                           "espaços e hífens, de 13 a 19 dígitos."
+            }
         };
-
-        StatusMessage = msg;
     }
 }
