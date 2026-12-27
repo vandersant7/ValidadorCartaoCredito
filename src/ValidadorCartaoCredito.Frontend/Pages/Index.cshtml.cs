@@ -50,6 +50,25 @@ public class IndexModel : PageModel
                 Resultado = await response.Content.ReadFromJsonAsync<CartaoResponse>()
                     ?? new CartaoResponse { Valido = false, Mensagem = "Não foi possível validar o cartão. Tente novamente mais tarde." };
             }
+            else if (response.StatusCode == System.Net.HttpStatusCode.BadRequest)
+            {
+                // 400 da API: formato inválido. Mensagem própria, sem
+                // exibir o número digitado de volta.
+                Resultado = new CartaoResponse
+                {
+                    Valido = false,
+                    Motivo = MotivosValidacao.FormatoInvalido,
+                    Mensagem = "Formato de cartão inválido. Confira o número digitado."
+                };
+            }
+            else if ((int)response.StatusCode == 429)
+            {
+                Resultado = new CartaoResponse
+                {
+                    Valido = false,
+                    Mensagem = "Muitas tentativas em pouco tempo. Aguarde um minuto e tente novamente."
+                };
+            }
             else
             {
                 Resultado = new CartaoResponse { Valido = false, Mensagem = "Não foi possível validar o cartão. Tente novamente mais tarde." };
