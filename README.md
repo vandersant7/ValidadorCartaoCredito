@@ -1,5 +1,7 @@
 # ValidaCartão
 
+[![CI](https://github.com/vandersant7/valida-cartao-dotnet/actions/workflows/ci.yml/badge.svg)](https://github.com/vandersant7/valida-cartao-dotnet/actions/workflows/ci.yml)
+
 Validação de **formato** de número de cartão em .NET 10: identifica a
 bandeira pelo início do número (BIN/IIN) — incluindo bandeiras brasileiras
 como Elo e Hipercard — e confere o dígito verificador pelo algoritmo de
