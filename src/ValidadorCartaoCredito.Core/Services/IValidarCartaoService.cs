@@ -1,8 +1,8 @@
-﻿using ValidadorCartaoCredito.Core.Models;
+using ValidadorCartaoCredito.Core.Models;
 
-namespace ValidarCartaoCredito.Core.Services;
+namespace ValidadorCartaoCredito.Core.Services;
 
 public interface IValidarCartaoService
 {
-    CartaoResponse Validar(string numero);
+    CartaoResponse Validar(string? numeroCartao);
 }

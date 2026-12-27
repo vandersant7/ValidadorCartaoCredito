@@ -1,7 +1,6 @@
-﻿namespace ValidadorCartaoCredito.Core.Models
+namespace ValidadorCartaoCredito.Core.Models;
+
+public class CartaoRequest
 {
-    public class CartaoRequest
-    {
-        public string NumeroCartao { get; set; } = string.Empty;
-    }
+    public string? NumeroCartao { get; set; }
 }

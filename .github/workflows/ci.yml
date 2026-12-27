@@ -1,0 +1,91 @@
+name: CI
+
+on:
+  push:
+    branches: [main, "feat/**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build-test:
+    name: Build e testes (.NET 10)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Restaurar
+        run: dotnet restore ValidadorCartaoCredito.sln
+
+      - name: Build (warnings como erros)
+        run: dotnet build ValidadorCartaoCredito.sln -c Release --no-restore -warnaserror
+
+      - name: Testes
+        run: dotnet test ValidadorCartaoCredito.sln -c Release --no-build
+
+      - name: Pacotes vulneráveis
+        run: |
+          saida=$(dotnet list ValidadorCartaoCredito.sln package --vulnerable --include-transitive)
+          echo "$saida"
+          if echo "$saida" | grep -qi "has the following vulnerable packages"; then
+            echo "Pacotes vulneráveis encontrados."
+            exit 1
+          fi
+
+  docker-smoke:
+    name: Docker Compose (smoke)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Subir API e frontend
+        run: docker compose up -d --build
+
+      - name: Aguardar a API responder em /health
+        run: |
+          for i in $(seq 1 30); do
+            if curl -fs http://localhost:5186/health; then
+              echo
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "A API não respondeu em /health."
+          docker compose logs
+          exit 1
+
+      - name: Validar número público de teste via API
+        run: |
+          resposta=$(curl -fs -X POST http://localhost:5186/api/validar-cartao \
+            -H "Content-Type: application/json" \
+            -d '{"numeroCartao":"4111 1111 1111 1111"}')
+          echo "$resposta"
+          echo "$resposta" | grep -q '"bandeira":"Visa"'
+          echo "$resposta" | grep -q '"valido":true'
+          echo "$resposta" | grep -q '"motivo":"valido"'
+
+      - name: Página do frontend no ar
+        run: |
+          for i in $(seq 1 30); do
+            if pagina=$(curl -fs http://localhost:5065/); then
+              echo "$pagina" | grep -q "ValidaCartão"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "O frontend não respondeu em http://localhost:5065/."
+          docker compose logs
+          exit 1
+
+      - name: Logs em caso de falha
+        if: failure()
+        run: docker compose logs
+
+      - name: Derrubar o compose
+        if: always()
+        run: docker compose down -v

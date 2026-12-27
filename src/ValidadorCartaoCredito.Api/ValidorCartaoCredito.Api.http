@@ -1,6 +1,0 @@
-@ValidadorCartaoCredito.Api_HostAddress = http://localhost:5186
-
-GET {{ValidadorCartaoCredito.Api_HostAddress}}/weatherforecast/
-Accept: application/json
-
-###
