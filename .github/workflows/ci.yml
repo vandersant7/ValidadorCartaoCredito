@@ -71,8 +71,16 @@ jobs:
 
       - name: Página do frontend no ar
         run: |
-          pagina=$(curl -fs http://localhost:5065/)
-          echo "$pagina" | grep -q "ValidaCartão"
+          for i in $(seq 1 30); do
+            if pagina=$(curl -fs http://localhost:5065/); then
+              echo "$pagina" | grep -q "ValidaCartão"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "O frontend não respondeu em http://localhost:5065/."
+          docker compose logs
+          exit 1
 
       - name: Logs em caso de falha
         if: failure()
